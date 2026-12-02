@@ -173,13 +173,14 @@ class InternshipLogBook(models.Model):
     
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Taslak'
-        SUBMITTED = 'submitted', 'Gönderildi'
+        PENDING_COMPANY_APPROVAL = 'pending_company_approval', 'Şirket onayı bekleniyor'
+        PENDING_INSTRUCTOR_APPROVAL = 'pending_instructor_approval', 'Öğretim üyesi onayı bekleniyor'
+        RETURNED_TO_STUDENT = 'returned_to_student', 'Öğrenciye geri gönderildi'
         APPROVED = 'approved', 'Onaylandı'
-        REJECTED = 'rejected', 'Reddedildi'
-    
+
     status = models.CharField(
-         max_length=20, choices=Status.choices, default=Status.DRAFT
-     )
+        max_length=30, choices=Status.choices, default=Status.DRAFT
+    )
  
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -205,7 +206,6 @@ class InternshipLogBookApproval(models.Model):
     class Decision(models.TextChoices):
         APPROVED = 'approved', 'Onaylandı'
         REJECTED = 'rejected', 'Reddedildi'
-        SENT= 'sent', 'Gönderildi'
 
     log_book = models.ForeignKey(InternshipLogBook, on_delete=models.PROTECT)
     approver = models.ForeignKey(User, on_delete=models.PROTECT)
