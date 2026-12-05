@@ -48,16 +48,28 @@ async function refreshAccessToken() {
 }
 
 // Genel istek fonksiyonu. Örnek: apiRequest("/profile/me")
+// Dosya yüklemek için body olarak FormData verilebilir:
+//   const form = new FormData(); form.append("file", file);
+//   apiRequest("/logbook/5/attachments", { method: "POST", body: form })
 export async function apiRequest(path, { method = "GET", body, retry = true } = {}) {
   const headers = {};
   const token = getAccessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  // FormData'da Content-Type'ı tarayıcı kendisi koyar (multipart sınırıyla birlikte).
+  const isFormData = body instanceof FormData;
+  let requestBody;
+  if (isFormData) {
+    requestBody = body;
+  } else if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    requestBody = JSON.stringify(body);
+  }
 
   const response = await fetch(`/api${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: requestBody,
   });
 
   if (response.status === 401 && retry && token) {

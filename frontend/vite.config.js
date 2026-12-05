@@ -6,6 +6,8 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": "http://127.0.0.1:8000",
+      // Defter ekleri Django'dan /media/... adresiyle gelir.
+      "/media": "http://127.0.0.1:8000",
     },
   },
 });
