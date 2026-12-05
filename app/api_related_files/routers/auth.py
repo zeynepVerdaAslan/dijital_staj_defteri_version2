@@ -19,11 +19,11 @@ router = Router(tags=["Auth"])
 def login(request, data: LoginIn):
     user = User.objects.filter(email__iexact=data.email).first()
     if user is None:
-        raise HttpError(401, "email veya şifre hatalı")
+        raise HttpError(401, "E-posta veya şifre hatalı.")
 
     authenticated_user = authenticate(username=user.username, password=data.password)
     if authenticated_user is None:
-        raise HttpError(401, "email veya şifre hatalı")
+        raise HttpError(401, "E-posta veya şifre hatalı.")
     refresh = RefreshToken.for_user(authenticated_user)
     return {"message": "Giriş başarılı",
             "user_id": authenticated_user.id,

@@ -4,7 +4,8 @@ import { todayIso } from "../../labels";
 // Defter kaydı formu: yeni kayıt ve düzenleme aynı formu kullanır.
 // Tarih staj tarihleri arasında ve bugünden ileri olmamalı (backend de kontrol eder).
 export default function EntryForm({ internship, initial, submitLabel, onSave, onCancel }) {
-  const [entryDate, setEntryDate] = useState(initial?.entry_date ?? "");
+  // Yeni kayıtta tarih bugünle (yerel saat) dolu gelir.
+  const [entryDate, setEntryDate] = useState(initial?.entry_date ?? todayIso());
   const [content, setContent] = useState(initial?.content ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,7 +24,7 @@ export default function EntryForm({ internship, initial, submitLabel, onSave, on
     try {
       await onSave({ entry_date: entryDate, content });
       if (!initial) {
-        setEntryDate("");
+        setEntryDate(todayIso());
         setContent("");
       }
     } catch (err) {
