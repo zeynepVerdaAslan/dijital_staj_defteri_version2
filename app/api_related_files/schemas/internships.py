@@ -43,3 +43,19 @@ class InternshipOut(Schema):
     advisor: AdvisorSummaryOut | None= None
 
 
+# Bir staj başvurusuna verilmiş tek bir karar (onay veya ret)
+class InternshipDecisionOut(Schema):
+    id: int
+    approver_username: str
+    approver_role: str
+    decision: str
+    comment: str
+    decided_at: datetime
+
+    @staticmethod
+    def resolve_approver_username(obj):
+        return obj.approver.username
+
+    @staticmethod
+    def resolve_approver_role(obj):
+        return obj.approver.role

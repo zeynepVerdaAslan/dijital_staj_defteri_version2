@@ -58,3 +58,22 @@ class LogbookAttachmentOut(Schema):
     @staticmethod
     def resolve_file_name(obj):
         return os.path.basename(obj.file.name)
+
+
+# Onay bekleyen kayıt: normal kayıt bilgileri + kaydın hangi öğrenciye ait olduğu
+class LogbookPendingEntryOut(LogbookEntryOut):
+    student_no: str
+    student_first_name: str
+    student_last_name: str
+
+    @staticmethod
+    def resolve_student_no(obj):
+        return obj.internship.student.student_no
+
+    @staticmethod
+    def resolve_student_first_name(obj):
+        return obj.internship.student.user.first_name
+
+    @staticmethod
+    def resolve_student_last_name(obj):
+        return obj.internship.student.user.last_name

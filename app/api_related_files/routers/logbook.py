@@ -16,6 +16,8 @@ from app.models import (
 from app.api_related_files.permissions import (
     check_user_allowed_role,
     get_internship_or_404,
+    get_company_user_record_of_user,
+    get_instructor_record_of_user,
     check_student_owns_internship,
     check_company_user_owns_internship,
     check_instructor_is_advisor_of_internship,
@@ -23,6 +25,7 @@ from app.api_related_files.permissions import (
 from app.api_related_files.schemas.logbook import (
     LogbookEntryWriteIn,
     LogbookEntryOut,
+    LogbookPendingEntryOut,
     LogbookDecisionIn,
     LogbookDecisionOut,
     LogbookAttachmentOut,
@@ -37,6 +40,9 @@ ALLOWED_ATTACHMENT_EXTENSIONS = {
     ".dwg", ".dxf", ".step", ".stp", ".stl",
 }
 MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024  # 5 MB
+
+# NOT: Sabit adresler (/pending gibi) değişken adreslerden (/{entry_id}) ÖNCE
+# tanımlanmalı. Yoksa "pending" kelimesi bir id gibi eşleşir ve 405 hatası alınır.
 
 
 # ---------- Yardımcı fonksiyonlar ----------
@@ -128,6 +134,36 @@ def list_logbook_entries_of_internship(request, internship_id: int):
     return entries.order_by("-entry_date", "-created_at")
 
 
+# Şirket ya da hocanın, sırası kendisinde olan bütün defter kayıtlarını listeler.
+# Şirket: kendi şirketindeki stajlardan şirket onayı bekleyenler.
+# Hoca: danışmanı olduğu stajlardan hoca onayı bekleyenler.
+@router.get("/pending", auth=JWTAuth(), response=list[LogbookPendingEntryOut])
+def list_entries_waiting_for_my_decision(request):
+    user = request.auth
+    check_user_allowed_role(user, ["company", "instructor"])
+
+    entries = InternshipLogBook.objects.select_related("internship__student__user")
+
+    if user.role == "company":
+        company_user = get_company_user_record_of_user(user)
+        if company_user is None:
+            raise HttpError(403, "Şirket yetkilisi kaydınız bulunamadı.")
+        entries = entries.filter(
+            internship__company_id=company_user.company_id,
+            status=InternshipLogBook.Status.PENDING_COMPANY_APPROVAL,
+        )
+    else:
+        instructor = get_instructor_record_of_user(user)
+        if instructor is None:
+            raise HttpError(403, "Öğretim üyesi kaydınız bulunamadı.")
+        entries = entries.filter(
+            internship__advisor_id=instructor.id,
+            status=InternshipLogBook.Status.PENDING_INSTRUCTOR_APPROVAL,
+        )
+
+    return entries.order_by("entry_date", "created_at")
+
+
 @router.put("/{entry_id}", auth=JWTAuth(), response=LogbookEntryOut)
 def update_logbook_entry(request, entry_id: int, payload: LogbookEntryWriteIn):
     user = request.auth
@@ -148,6 +184,29 @@ def update_logbook_entry(request, entry_id: int, payload: LogbookEntryWriteIn):
     entry.content = payload.content
     entry.save(update_fields=["entry_date", "content", "updated_at"])
     return entry
+
+
+@router.delete("/{entry_id}", auth=JWTAuth(), response={204: None})
+def delete_logbook_entry(request, entry_id: int):
+    user = request.auth
+    check_user_allowed_role(user, ["student"])
+    entry = get_logbook_entry_or_404(entry_id)
+    check_student_owns_internship(user, entry.internship)
+
+    deletable_statuses = [
+        InternshipLogBook.Status.DRAFT,
+        InternshipLogBook.Status.RETURNED_TO_STUDENT,
+    ]
+    if entry.status not in deletable_statuses:
+        raise HttpError(400, "Bu kayıt şu an silinemez.")
+
+    # DEĞİŞEBİLİR: Geri gönderilmiş kayıt, karar geçmişiyle birlikte tamamen silinir.
+    with transaction.atomic():
+        InternshipLogBookApproval.objects.filter(log_book=entry).delete()
+        # Kayda bağlı ekler de silinir (CASCADE); dosyalarını app/signals.py diskten siler.
+        entry.delete()
+
+    return 204, None
 
 
 @router.post("/{entry_id}/submit", auth=JWTAuth(), response=LogbookEntryOut)
@@ -308,6 +367,7 @@ def list_logbook_entry_attachments(request, entry_id: int):
         .order_by("id")
     )
 
+
 @router.delete("/attachments/{attachment_id}", auth=JWTAuth(), response={204: None})
 def delete_logbook_attachment(request, attachment_id: int):
     user = request.auth
@@ -334,26 +394,5 @@ def delete_logbook_attachment(request, attachment_id: int):
 
     # Diskteki dosyayı app/signals.py otomatik olarak siler.
     attachment.delete()
-    return 204, None
-
-@router.delete("/{entry_id}", auth=JWTAuth(), response={204: None})
-def delete_logbook_entry(request, entry_id: int):
-    user = request.auth
-    check_user_allowed_role(user, ["student"])
-    entry = get_logbook_entry_or_404(entry_id)
-    check_student_owns_internship(user, entry.internship)
-
-    deletable_statuses = [
-        InternshipLogBook.Status.DRAFT,
-        InternshipLogBook.Status.RETURNED_TO_STUDENT,
-    ]
-    if entry.status not in deletable_statuses:
-        raise HttpError(400, "Bu kayıt şu an silinemez.")
-
-    # DEĞİŞEBİLİR: Geri gönderilmiş kayıt, karar geçmişiyle birlikte tamamen silinir.
-    with transaction.atomic():
-        InternshipLogBookApproval.objects.filter(log_book=entry).delete()
-        # Kayda bağlı ekler de silinir (CASCADE); dosyalarını app/signals.py diskten siler.
-        entry.delete()
 
     return 204, None
