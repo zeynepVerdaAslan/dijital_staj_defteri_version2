@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../../api";
 import StatusBadge from "../StatusBadge";
+import DecisionHistory from "../DecisionHistory";
 import { EDITABLE_STATUSES, INTERNSHIP_STATUS, formatDate } from "../../labels";
 
 // Öğrencinin staj başvurusu.
@@ -113,6 +114,16 @@ export default function InternshipApplication({ internship, onChange }) {
                 : <span className="muted">Henüz atanmadı</span>}
             </dd>
           </dl>
+
+          {internship.status !== "draft" && (
+            <div className="application-history">
+              <DecisionHistory
+                key={internship.id}
+                path={`/internships/${internship.id}/decisions`}
+                refreshKey={internship.status}
+              />
+            </div>
+          )}
 
           {error && <div className="alert">{error}</div>}
 

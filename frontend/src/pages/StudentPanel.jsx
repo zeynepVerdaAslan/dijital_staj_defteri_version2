@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../auth/AuthContext";
+import PanelLayout from "../components/PanelLayout";
 import { apiRequest } from "../api";
 import InternshipApplication from "../components/student/InternshipApplication";
 import Logbook from "../components/student/Logbook";
@@ -8,7 +8,6 @@ import Logbook from "../components/student/Logbook";
 const LOGBOOK_VISIBLE_STATUSES = ["active", "completed", "cancelled"];
 
 export default function StudentPanel() {
-  const { user, logout } = useAuth();
   const [internship, setInternship] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -23,27 +22,10 @@ export default function StudentPanel() {
   }, []);
 
   return (
-    <>
-      <header className="site-header">
-        <div className="site-header-inner">
-          <div className="site-logo" style={{ fontSize: "0.8rem" }}>ETÜ</div>
-          <div>
-            <div className="site-title">Erzurum Teknik Üniversitesi</div>
-            <div className="site-subtitle">Staj Koordinatörlüğü</div>
-          </div>
-          <div className="site-user">
-            <span>{user?.username}</span>
-            <button className="btn btn-inline btn-small btn-header" onClick={logout}>Çıkış yap</button>
-          </div>
-        </div>
-      </header>
-
-      <main className="panel-page">
-        <div className="panel-title">
-          <h1>Öğrenci Paneli</h1>
-          <p className="muted">Staj başvurunuzu ve günlük staj defterinizi buradan yönetebilirsiniz.</p>
-        </div>
-
+    <PanelLayout
+      title="Öğrenci Paneli"
+      description="Staj başvurunuzu ve günlük staj defterinizi buradan yönetebilirsiniz."
+    >
         {loading && <p className="muted">Yükleniyor…</p>}
         {error && <div className="alert">{error}</div>}
 
@@ -63,11 +45,6 @@ export default function StudentPanel() {
             )}
           </>
         )}
-      </main>
-
-      <footer className="site-footer">
-        © {new Date().getFullYear()} Erzurum Teknik Üniversitesi · Dijital Staj Defteri Sistemi
-      </footer>
-    </>
+    </PanelLayout>
   );
 }

@@ -275,3 +275,37 @@ h1 { margin: 0; }
   .panel-card { padding: 1.25rem 1rem; }
   .site-user span { display: none; }
 }
+
+/* Şirket ve öğretim üyesi inceleme ekranları */
+.application-history { border-top: 1px dashed var(--border); padding-top: 1rem; margin-bottom: 1rem; }
+.review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.review-list li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center; gap: 0.75rem; padding: 0.8rem;
+  border: 1px solid var(--border); border-radius: 3px;
+}
+.review-list li.review-selected { border-color: var(--primary); background: var(--info-soft); }
+.review-filter { max-width: 340px; }
+.review-form { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+.review-form .field textarea { min-height: 4rem; }
+.review-student { font-size: 0.88rem; font-weight: 600; margin-bottom: 0.25rem; }
+.review-back { margin-bottom: 1rem; }
+.entry-content, .decision-comment, .info-grid dd, .review-list li > div, .review-student, .site-user span {
+  overflow-wrap: anywhere; min-width: 0;
+}
+.field input, .field select, .field textarea, .input { min-width: 0; max-width: 100%; }
+.sub-section { min-width: 0; }
+.badge { white-space: normal; max-width: 100%; text-align: center; }
+.attachment-list li > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .site-header-inner { flex-wrap: wrap; gap: 0.65rem; padding: 0.75rem 1rem; }
+  .site-user { flex: 1 1 100%; justify-content: space-between; margin-left: 0; }
+  .site-user span { display: inline; }
+  .panel-page { padding: 1.25rem 0.75rem 2rem; }
+  .panel-card-head, .entry-head { flex-wrap: wrap; gap: 0.6rem; align-items: flex-start; }
+  .review-list li { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .info-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.5rem; }
+  .entry-card, .new-entry { padding: 0.8rem; }
+  .entry-details { grid-template-columns: minmax(0, 1fr); }
+  .actions .btn { max-width: 100%; overflow-wrap: anywhere; }
+}
